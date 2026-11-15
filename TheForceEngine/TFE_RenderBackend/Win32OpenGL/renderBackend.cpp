@@ -210,14 +210,7 @@ namespace TFE_RenderBackend
 		}
 
 		TFE_System::logWrite(LOG_MSG, "RenderBackend", "SDL Videodriver: %s", SDL_GetCurrentVideoDriver());
-		SDL_Window* window = SDL_CreateWindow(state.name, x, y, state.width, state.height, windowFlags);
-		if (!window)
-		{
-			TFE_System::logWrite(LOG_ERROR, "RenderBackend", "SDL_CreateWindow() failed: %s", SDL_GetError());
-			return nullptr;
-		}
-		s_window = window;
-
+		SDL_Window* window = nullptr;
 		SDL_GLContext context = nullptr;
 #ifdef USE_GLES
 		if (!s_isMacOS)
@@ -226,6 +219,9 @@ namespace TFE_RenderBackend
 			// devices still get their highest context). If the device/driver cannot provide a 3.x
 			// context, fall back to GLES 2.0, which runs the software renderer + blit path only.
 			// Pass --force_gles20 on the command line to force the GLES 2.0 fallback on 3.x hardware.
+			// The attributes are set before each SDL_CreateWindow: SDL re-picks the EGLConfig from them
+			// when it recreates the surface on resume, and a config that differs from the context's
+			// fails the restore with EGL_BAD_MATCH on PowerVR (black screen after minimize).
 			const bool forceGLES20 = (OpenGL_Caps::getForceGLESVersion() == 20);
 			const int esMajors[] = { 3, 2 };
 			for (int i = forceGLES20 ? 1 : 0; i < 2 && !context; i++)
@@ -245,16 +241,40 @@ namespace TFE_RenderBackend
 				SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
 				SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, esMajors[i]);
 				SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
+				window = SDL_CreateWindow(state.name, x, y, state.width, state.height, windowFlags);
+				if (!window)
+				{
+					TFE_System::logWrite(LOG_WARNING, "RenderBackend", "SDL_CreateWindow() failed for GLES %d: %s", esMajors[i], SDL_GetError());
+					continue;
+				}
 				context = SDL_GL_CreateContext(window);
 				if (context)
 				{
 					TFE_System::logWrite(LOG_MSG, "RenderBackend", "Created GLES %d.x context.", esMajors[i]);
 				}
+				else
+				{
+					SDL_DestroyWindow(window);
+					window = nullptr;
+				}
 			}
+			if (!window)
+			{
+				TFE_System::logWrite(LOG_ERROR, "RenderBackend", "No GLES window/context: %s", SDL_GetError());
+				return nullptr;
+			}
+			s_window = window;
 		}
 		else
 #endif
 		{
+			window = SDL_CreateWindow(state.name, x, y, state.width, state.height, windowFlags);
+			if (!window)
+			{
+				TFE_System::logWrite(LOG_ERROR, "RenderBackend", "SDL_CreateWindow() failed: %s", SDL_GetError());
+				return nullptr;
+			}
+			s_window = window;
 			context = SDL_GL_CreateContext(window);
 		}
 		if (!context)
