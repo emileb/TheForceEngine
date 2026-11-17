@@ -643,6 +643,10 @@ int main(int argc, char* argv[])
 	// Software so the rest of the engine (HUD asset selection, renderer setup) is consistent.
 	if (!TFE_RenderBackend::supportsGpuRenderer() && graphics->rendererIndex != RENDERER_SOFTWARE)
 	{
+#ifdef __ANDROID__
+		// Keep the player's choice in settings.ini; the override is for this run only.
+		TFE_Settings::setSavedRenderer(graphics->rendererIndex);
+#endif
 		graphics->rendererIndex = RENDERER_SOFTWARE;
 		TFE_System::logWrite(LOG_MSG, "RenderBackend", "GPU renderer unavailable (GLES 2.0): forcing Software renderer.");
 	}

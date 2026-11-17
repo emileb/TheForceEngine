@@ -430,6 +430,10 @@ namespace TFE_Settings
 	// Get and set settings.
 	TFE_Settings_Window* getWindowSettings();
 	TFE_Settings_Graphics* getGraphicsSettings();
+#ifdef __ANDROID__
+	// Renderer to write to settings.ini while a forced fallback overrides rendererIndex (-1 = none).
+	void setSavedRenderer(s32 rendererIndex);
+#endif
 	TFE_Settings_Enhancements* getEnhancementsSettings();
 	TFE_Settings_Hud* getHudSettings();
 	TFE_Settings_Sound* getSoundSettings();

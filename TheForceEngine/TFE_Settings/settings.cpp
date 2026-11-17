@@ -38,6 +38,9 @@ namespace TFE_Settings
 	static TFE_Settings_Temp s_tempSettings = {};
 	static TFE_Settings_A11y s_a11ySettings = {};
 	static TFE_Game s_game = {};
+#ifdef __ANDROID__
+	static s32 s_savedRenderer = -1;
+#endif
 	static TFE_Settings_Game s_gameSettings = {};
 	static TFE_ModSettings s_modSettings = {};
 	static std::vector<char> s_iniBuffer;
@@ -346,6 +349,13 @@ namespace TFE_Settings
 		return &s_windowSettings;
 	}
 
+#ifdef __ANDROID__
+	void setSavedRenderer(s32 rendererIndex)
+	{
+		s_savedRenderer = rendererIndex;
+	}
+#endif
+
 	TFE_Settings_Graphics* getGraphicsSettings()
 	{
 		return &s_graphicsSettings;
@@ -468,7 +478,11 @@ namespace TFE_Settings
 		writeKeyValue_Float(settings, "bloomStrength", s_graphicsSettings.bloomStrength);
 		writeKeyValue_Float(settings, "bloomSpread", s_graphicsSettings.bloomSpread);
 
+#ifdef __ANDROID__
+		writeKeyValue_Int(settings, "renderer", s_savedRenderer >= 0 ? s_savedRenderer : s_graphicsSettings.rendererIndex);
+#else
 		writeKeyValue_Int(settings, "renderer", s_graphicsSettings.rendererIndex);
+#endif
 		writeKeyValue_Int(settings, "colorMode", s_graphicsSettings.colorMode);
 		writeKeyValue_Int(settings, "skyMode", s_graphicsSettings.skyMode);
 		writeKeyValue_Bool(settings, "forceGouraud", s_graphicsSettings.forceGouraudShading);
