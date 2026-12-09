@@ -50,7 +50,12 @@ namespace ShaderGL
 			TFE_System::logWrite(LOG_ERROR, "Shader", "Failed to compile '%s'!\n", desc);
 		}
 
+#ifdef __ANDROID__
+		// Drivers fill the info log on success too ("Success." on PowerVR, extension warnings on Mali)
+		if (log_length > 1 && (GLboolean)status == GL_FALSE)
+#else
 		if (log_length > 1)
+#endif
 		{
 			std::vector<char> buf;
 			buf.resize(size_t(log_length + 1));
